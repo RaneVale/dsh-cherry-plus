@@ -1,0 +1,6 @@
+# dsh-cherry-plus — Cherry Plus account and Cherry Cloud API provider for DeepSeek Harness.
+# `dsh plugin add` applies this patch automatically; do not insert it by hand.
+# insert[].name must equal package.json.name exactly.
+- insert:
+    - id: dsh-cherry-plus
+      name: 'dsh-cherry-plus'

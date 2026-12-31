@@ -1,0 +1,74 @@
+{
+  "name": "dsh-cherry-plus",
+  "version": "1.0.0",
+  "description": "Sign in to Cherry Plus in DeepSeek Harness and use Cherry Cloud models as a native LLM provider.",
+  "type": "module",
+  "engines": {
+    "node": ">=20",
+    "dsh": ">=0.2.0-rc.1"
+  },
+  "main": "./src/index.mjs",
+  "exports": {
+    ".": "./src/index.mjs",
+    "./client": "./client/client.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "client",
+    "market",
+    "cordis.patch.yml",
+    "README.md",
+    "README.en.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-settings"
+      ]
+    }
+  },
+  "dependencies": {
+    "@cherryinternal/accounts-portal": "^0.3.1"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-llm": "*"
+  },
+  "devDependencies": {
+    "@deepseek-ai/dsh-llm": "0.4.0-rc.2"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "check:client": "node scripts/check-client-bundle.mjs"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "dsh-bundle",
+    "deepseek-harness",
+    "cherry-plus",
+    "cherry-studio",
+    "cherry-cloud",
+    "llm",
+    "provider",
+    "openai-compatible"
+  ],
+  "author": {
+    "name": "RaneVale",
+    "url": "https://github.com/RaneVale"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RaneVale/dsh-cherry-plus.git"
+  },
+  "homepage": "https://github.com/RaneVale/dsh-cherry-plus#readme",
+  "bugs": {
+    "url": "https://github.com/RaneVale/dsh-cherry-plus/issues"
+  }
+}
