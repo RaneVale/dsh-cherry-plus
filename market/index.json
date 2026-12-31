@@ -1,0 +1,83 @@
+{
+  "format": 1,
+  "title": {
+    "en": "dsh Cherry Plus",
+    "zh": "Cherry Plus 模型接入"
+  },
+  "description": {
+    "en": "Official plugin index for dsh-cherry-plus — sign in to Cherry Plus inside DeepSeek Harness and use Cherry Cloud models as a native LLM provider.",
+    "zh": "dsh-cherry-plus 官方插件索引 —— 在 DeepSeek Harness 中登录 Cherry Plus，将 Cherry Cloud 模型作为原生 LLM 提供方使用。"
+  },
+  "metadata": {
+    "categories": {
+      "model": {
+        "title": {
+          "en": "Model Providers",
+          "zh": "模型提供方"
+        }
+      }
+    },
+    "labels": {},
+    "sortKeys": {
+      "stars": {
+        "title": {
+          "en": "Stars",
+          "zh": "Star 数"
+        },
+        "order": "desc"
+      }
+    }
+  },
+  "plugins": [
+    {
+      "name": "dsh-cherry-plus",
+      "title": {
+        "en": "dsh Cherry Plus",
+        "zh": "Cherry Plus 模型接入"
+      },
+      "description": {
+        "en": "Sign in to Cherry Plus from a DeepSeek Harness settings panel and use Cherry Cloud models as a native LLM provider: model catalog by entitlements, OpenAI and Anthropic streaming protocols, tool calls, reasoning, image input, token refresh and local device signatures.",
+        "zh": "在 DeepSeek Harness 设置面板中登录 Cherry Plus，把 Cherry Cloud 模型作为原生 LLM 提供方使用：按账号权益列出模型目录，支持 OpenAI 与 Anthropic 流式协议、工具调用、推理内容、图像输入、令牌自动刷新与本机设备签名。"
+      },
+      "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4IiB3aWR0aD0iMTI4IiBoZWlnaHQ9IjEyOCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSJkc2gtY2hlcnJ5LXBsdXMiPgogIDxkZWZzPgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJiZyIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNlMjU1NGYiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjYjgzMjNhIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJmcnVpdCIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNmZjhmODYiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjZTI1NTRmIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8cmVjdCB4PSI4IiB5PSI4IiB3aWR0aD0iMTEyIiBoZWlnaHQ9IjExMiIgcng9IjI4IiBmaWxsPSJ1cmwoI2JnKSIvPgogIDxwYXRoIGQ9Ik02NCAzMGMtNCAxMC0xMCAxOC0xOCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZkOWEwIiBzdHJva2Utd2lkdGg9IjYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxwYXRoIGQ9Ik02NiAzMGM2IDggMTQgMTQgMjIgMTgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZDlhMCIgc3Ryb2tlLXdpZHRoPSI2IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8cGF0aCBkPSJNNjIgMjhjLTEwLTEwLTIyLTEwLTMwLTQgMTAgMiAxNiA2IDIyIDE0IDItNSA0LTggOC0xMHoiIGZpbGw9IiM3ZmQwOGEiLz4KICA8Y2lyY2xlIGN4PSI0NiIgY3k9Ijc2IiByPSIyMCIgZmlsbD0idXJsKCNmcnVpdCkiLz4KICA8Y2lyY2xlIGN4PSI4NCIgY3k9IjgyIiByPSIyMCIgZmlsbD0idXJsKCNmcnVpdCkiLz4KICA8Y2lyY2xlIGN4PSI0MCIgY3k9IjY5IiByPSI1IiBmaWxsPSIjZmZmZmZmIiBvcGFjaXR5PSIwLjQ1Ii8+CiAgPGNpcmNsZSBjeD0iNzgiIGN5PSI3NSIgcj0iNSIgZmlsbD0iI2ZmZmZmZiIgb3BhY2l0eT0iMC40NSIvPgo8L3N2Zz4K",
+      "author": "RaneVale",
+      "homepage": "https://github.com/RaneVale/dsh-cherry-plus#readme",
+      "repository": {
+        "url": "https://github.com/RaneVale/dsh-cherry-plus"
+      },
+      "metadata": {
+        "category": "model",
+        "keywords": [
+          "dsh",
+          "dsh-plugin",
+          "dsh-bundle",
+          "deepseek-harness",
+          "cherry-plus",
+          "cherry-studio",
+          "cherry-cloud",
+          "llm",
+          "provider",
+          "openai-compatible"
+        ],
+        "labels": [],
+        "sortKeys": {
+          "stars": 0
+        }
+      },
+      "versions": [
+        {
+          "version": "1.0.0",
+          "publishTimestamp": 1798747766,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/RaneVale/dsh-cherry-plus",
+            "commit": "1dc2f35abbc90dc45bdb343c769abe494ff045b8"
+          },
+          "engines": {
+            "dsh": ">=0.2.0-rc.1"
+          }
+        }
+      ]
+    }
+  ]
+}
