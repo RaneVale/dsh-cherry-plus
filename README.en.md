@@ -38,6 +38,11 @@ Restart `dsh web` (or reopen DSH) to activate. Uninstall with:
 dsh plugin --profile web remove dsh-cherry-plus
 ```
 
+### Plugin marketplaces
+
+- The plugin has been submitted to the [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/28716) curated list (category `model`); once merged it can be found in dshmarket and other storefronts by searching `dsh-cherry-plus` or `Cherry Plus`.
+- This repository also ships a DSH custom plugin index: `https://raw.githubusercontent.com/RaneVale/dsh-cherry-plus/main/market/index.json` (format 1, pinned git source).
+
 ## Usage
 
 1. Start DSH Web, open **Settings** and select **Cherry Plus** in the sidebar.

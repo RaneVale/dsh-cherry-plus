@@ -38,6 +38,11 @@ dsh plugin --profile web add github:RaneVale/dsh-cherry-plus#<commit>
 dsh plugin --profile web remove dsh-cherry-plus
 ```
 
+### 插件市场
+
+- 本插件已提交收录到 [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/28716) 精选列表（分类 `model`），合并后可直接在 dshmarket 等插件市场搜索 `dsh-cherry-plus` 或 `Cherry Plus` 安装。
+- 本仓库同时提供 DSH 自定义插件源：`https://raw.githubusercontent.com/RaneVale/dsh-cherry-plus/main/market/index.json`（格式 1，固定到提交的 git 源）。
+
 ## 使用
 
 1. 启动 DSH Web，打开 **设置**，在左侧选择 **Cherry Plus**。
