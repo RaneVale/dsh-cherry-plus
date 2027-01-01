@@ -1,6 +1,6 @@
 {
   "name": "dsh-cherry-plus",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Sign in to Cherry Plus in DeepSeek Harness and use Cherry Cloud models as a native LLM provider.",
   "type": "module",
   "engines": {

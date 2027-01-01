@@ -45,6 +45,45 @@ function methodNotAllowed(res, allow) {
   sendJson(res, 405, { error: `仅支持 ${allow} 请求` }, { allow })
 }
 
+function readJsonBody(req, limit = 16 * 1024) {
+  return new Promise((resolve, reject) => {
+    const chunks = []
+    let size = 0
+    let done = false
+    const fail = (status, message) => {
+      if (done) return
+      done = true
+      const error = new Error(message)
+      error.status = status
+      reject(error)
+    }
+    req.on('data', (chunk) => {
+      if (done) return
+      size += chunk.length
+      if (size > limit) {
+        fail(413, '请求内容过大')
+        req.resume()
+        return
+      }
+      chunks.push(chunk)
+    })
+    req.on('end', () => {
+      if (done) return
+      done = true
+      const text = Buffer.concat(chunks).toString('utf8').trim()
+      if (!text) { resolve({}); return }
+      try {
+        resolve(JSON.parse(text))
+      } catch {
+        const error = new Error('请求内容不是有效的 JSON')
+        error.status = 400
+        reject(error)
+      }
+    })
+    req.on('error', () => fail(400, '读取请求内容失败'))
+  })
+}
+
 function errorMessage(error) {
   return error instanceof Error ? error.message : String(error)
 }
@@ -106,6 +145,25 @@ export function registerRoutes({ webServer, cloud, login, onCatalogChanged, vers
         } catch (error) {
           return { status: 400, body: { error: errorMessage(error) } }
         }
+      },
+    },
+    {
+      path: `${API_PREFIX}/login/complete`,
+      method: 'POST',
+      handle: async (req) => {
+        let body
+        try {
+          body = await readJsonBody(req)
+        } catch (error) {
+          return { status: error.status || 400, body: { error: errorMessage(error) } }
+        }
+        const raw = typeof body === 'string' ? body : (body?.callbackUrl ?? body?.url ?? '')
+        const result = await login.completeFromUrl(typeof raw === 'string' ? raw : '')
+        if (result.ok) {
+          onCatalogChanged?.()
+          return { status: 200, body: snapshot() }
+        }
+        return { status: result.status || 400, body: { error: result.message || '登录失败', status: snapshot() } }
       },
     },
     {

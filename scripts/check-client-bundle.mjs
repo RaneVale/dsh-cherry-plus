@@ -56,6 +56,7 @@ const apiCases = [
   ['status', '/dsh-cherry-plus/api/status'],
   ['/login', '/dsh-cherry-plus/api/login'],
   ['login/cancel', '/dsh-cherry-plus/api/login/cancel'],
+  ['login/complete', '/dsh-cherry-plus/api/login/complete'],
   ['refresh', '/dsh-cherry-plus/api/refresh'],
   ['logout', '/dsh-cherry-plus/api/logout'],
   ['models', '/dsh-cherry-plus/api/models'],

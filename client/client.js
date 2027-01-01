@@ -21,21 +21,26 @@ window.__ModuleLoader__.load({
       }
     }
 
-    async function api(path, method) {
-      const response = await fetch(apiUrl(path), {
+    async function api(path, method, body) {
+      const init = {
         method: method || "GET",
         headers: { "x-dsh-cherry-plus": "1" },
         credentials: "same-origin",
-      });
-      let body = null;
-      try { body = await response.json(); } catch (e) { body = null; }
+      };
+      if (body !== undefined) {
+        init.headers["content-type"] = "application/json";
+        init.body = JSON.stringify(body);
+      }
+      const response = await fetch(apiUrl(path), init);
+      let parsed = null;
+      try { parsed = await response.json(); } catch (e) { parsed = null; }
       if (!response.ok) {
-        const err = new Error((body && body.error) || "请求失败（HTTP " + response.status + "）");
+        const err = new Error((parsed && parsed.error) || "请求失败（HTTP " + response.status + "）");
         err.status = response.status;
-        err.body = body;
+        err.body = parsed;
         throw err;
       }
-      return body;
+      return parsed;
     }
 
     function messageOf(error) {
@@ -144,6 +149,12 @@ window.__ModuleLoader__.load({
         wordBreak: "break-all", fontSize: "12px", cursor: "pointer", textDecoration: "underline",
         color: "var(--dsw-alias-state-business-primary, #2563eb)",
       },
+      input: {
+        flex: "1 1 260px", minWidth: "220px", boxSizing: "border-box",
+        borderRadius: "8px", padding: "6px 10px", fontSize: "12px",
+        border: "1px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.35))",
+        background: "transparent", color: "var(--dsw-alias-label-primary, inherit)",
+      },
       barRow: { display: "flex", alignItems: "center", gap: "10px", fontSize: "12px" },
       barTrack: {
         height: "6px", borderRadius: "999px", flex: 1, minWidth: "100px", overflow: "hidden",
@@ -234,6 +245,9 @@ window.__ModuleLoader__.load({
       const [busy, setBusy] = useState("");
       const [copied, setCopied] = useState(false);
       const [loading, setLoading] = useState(true);
+      const [callbackInput, setCallbackInput] = useState("");
+      const [completeError, setCompleteError] = useState(null);
+      const [completing, setCompleting] = useState(false);
       const catalogRequested = useRef(false);
 
       const load = useCallback(async () => {
@@ -278,6 +292,8 @@ window.__ModuleLoader__.load({
 
       const startLogin = async () => {
         setError(null);
+        setCompleteError(null);
+        setCallbackInput("");
         setBusy("login");
         let popup = null;
         try { popup = window.open("about:blank", "_blank"); } catch (e) { popup = null; }
@@ -305,9 +321,31 @@ window.__ModuleLoader__.load({
       const cancelLogin = async () => {
         setBusy("cancel");
         setError(null);
+        setCompleteError(null);
         try { setSnap(await api("login/cancel", "POST")); }
         catch (e) { setError(messageOf(e)); await load(); }
         finally { setBusy(""); }
+      };
+
+      const completeFromLink = async () => {
+        const value = callbackInput.trim();
+        if (!value) {
+          setCompleteError("请先粘贴浏览器地址栏中的完整链接");
+          return;
+        }
+        setCompleting(true);
+        setCompleteError(null);
+        setError(null);
+        try {
+          const next = await api("login/complete", "POST", { callbackUrl: value });
+          setSnap(next);
+          setCallbackInput("");
+        } catch (e) {
+          if (e && e.body && e.body.status) setSnap(e.body.status);
+          setCompleteError(messageOf(e));
+        } finally {
+          setCompleting(false);
+        }
       };
 
       const refreshData = async () => {
@@ -371,7 +409,7 @@ window.__ModuleLoader__.load({
             h("div", { style: S.strong }, waiting ? "等待浏览器完成登录…" : "登录 Cherry Plus"),
             h("p", { style: S.muted },
               waiting
-                ? "请在浏览器标签页中完成 Cherry Plus 账号登录。登录成功后本页会自动更新，无需手动刷新。"
+                ? "请在浏览器标签页中完成 Cherry Plus 账号登录。登录成功后本页会自动更新；如果浏览器没有回到本页，请使用下方的手动完成方式。"
                 : "登录将在浏览器中打开 Cherry Plus 官方账号页面；授权完成后会自动回到这里。"
             )
           ),
@@ -381,7 +419,35 @@ window.__ModuleLoader__.load({
                   h("a", { href: loginUrl, target: "_blank", rel: "noopener noreferrer", style: S.link }, "如果登录页面没有自动打开，点击这里打开登录页面"),
                   h("button", { type: "button", style: S.ghostBtn, onClick: copyLink }, copied ? "已复制链接" : "复制链接")
                 ),
-                h("p", { style: S.faint }, "登录流程约 10 分钟内有效。")
+                h("p", { style: S.faint }, "登录流程约 10 分钟内有效。"),
+                h("div", { style: { display: "flex", flexDirection: "column", gap: "6px", borderTop: "1px solid var(--dsw-alias-border-l2, rgba(128,128,128,0.2))", paddingTop: "10px" } },
+                  h("div", { style: S.strong }, "登录后没有自动回到这里？"),
+                  h("p", { style: S.faint }, "如果 DSH 运行在 NAS、Docker 镜像或远程服务器上，浏览器登录后会跳转到打不开的 127.0.0.1 地址，这是正常现象。请复制浏览器地址栏中的完整链接（以 http://127.0.0.1:端口/cloud-auth/callback 开头），粘贴到下面完成登录。"),
+                  h("div", { style: S.row },
+                    h("input", {
+                      type: "url",
+                      style: S.input,
+                      value: callbackInput,
+                      spellCheck: false,
+                      autoComplete: "off",
+                      placeholder: "http://127.0.0.1:端口/cloud-auth/callback?code=...&state=...",
+                      onChange: (event) => {
+                        setCallbackInput(event.target.value);
+                        if (completeError) setCompleteError(null);
+                      },
+                      onKeyDown: (event) => {
+                        if (event.key === "Enter" && !completing) {
+                          event.preventDefault();
+                          completeFromLink();
+                        }
+                      },
+                    }),
+                    h("button", { type: "button", style: S.primaryBtn, disabled: completing, onClick: completeFromLink }, completing ? "正在完成…" : "完成登录")
+                  ),
+                  completeError
+                    ? h("p", { style: Object.assign({}, S.muted, { color: "var(--dsw-alias-state-error-primary, #d14343)" }) }, completeError)
+                    : null
+                )
               )
             : null,
           h("div", { style: S.row },

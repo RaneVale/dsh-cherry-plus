@@ -136,6 +136,44 @@ test('a callback with the wrong state is rejected without ending the pending sig
   assert.equal(login.server, null)
 })
 
+test('completeFromUrl finishes a remote sign-in from the pasted callback link', async (t) => {
+  const cloud = makeCloud()
+  const account = makeAccountFactory()
+  const login = new LoginController(cloud, { createAccount: account.factory })
+  t.after(() => login.dispose())
+  await login.start()
+  const redirect = new URL(account.shared.redirectUri)
+  const callback = `http://${redirect.host}/cloud-auth/callback?code=abc&state=state-ok`
+
+  const wrongLink = await login.completeFromUrl('https://auth.cherryai.com.cn/oauth/v2/authorize?x=1')
+  assert.equal(wrongLink.ok, false)
+  assert.equal(wrongLink.status, 400)
+  assert.match(wrongLink.message, /不是本次登录的回调链接/)
+  assert.equal(login.getState().phase, 'pending')
+
+  const incomplete = await login.completeFromUrl(`http://${redirect.host}/cloud-auth/callback?state=state-ok`)
+  assert.equal(incomplete.ok, false)
+  assert.match(incomplete.message, /缺少/)
+  assert.equal(login.getState().phase, 'pending')
+
+  const badState = await login.completeFromUrl(`http://${redirect.host}/cloud-auth/callback?code=abc&state=wrong`)
+  assert.equal(badState.ok, false)
+  assert.equal(login.getState().phase, 'pending')
+  assert.equal(cloud.calls.length, 0)
+
+  const ok = await login.completeFromUrl(`  ${callback}  `)
+  assert.equal(ok.ok, true)
+  assert.equal(ok.status, 200)
+  assert.equal(login.getState().phase, 'signed-in')
+  assert.equal(account.shared.callbackUrl, callback)
+  assert.equal(cloud.calls.length, 1)
+  assert.equal(login.server, null, 'loopback server must close after manual completion')
+
+  const again = await login.completeFromUrl(callback)
+  assert.equal(again.ok, false)
+  assert.equal(again.status, 409)
+})
+
 test('provider error redirects and untrusted regions fail the sign-in', async (t) => {
   const cloud = makeCloud()
   const account = makeAccountFactory()

@@ -4,7 +4,7 @@
  */
 import { EventEmitter } from 'node:events'
 import { setTimeout as delay } from 'node:timers/promises'
-import { createDeviceKeyPair, createDeviceSignature, createIdempotencyKey, getMachineCode } from './signature.mjs'
+import { createDeviceKeyPair, createDeviceSignature, createIdempotencyKey, resolveMachineCode } from './signature.mjs'
 import { CredentialStore, resolveStateDir } from './store.mjs'
 
 export const OFFICIAL_CLOUD_ORIGINS = Object.freeze([
@@ -129,7 +129,7 @@ export class CherryCloudClient extends EventEmitter {
     this.trustedOrigins = new Set((options.trustedOrigins ?? OFFICIAL_CLOUD_ORIGINS).map((origin) => new URL(origin).origin))
     this.now = options.now ?? (() => Date.now())
     this.logger = options.logger ?? null
-    this.machineCodeProvider = options.getMachineCode ?? getMachineCode
+    this.machineCodeProvider = options.getMachineCode ?? ((providerOptions) => resolveMachineCode(providerOptions))
     this.device = null
     this.session = null
     this.loaded = false
@@ -183,7 +183,10 @@ export class CherryCloudClient extends EventEmitter {
       return this.device
     }
     const keys = stored.device ?? createDeviceKeyPair()
-    const machineCode = await this.machineCodeProvider()
+    const machineCode = await this.machineCodeProvider({
+      stateDir: this.stateDir,
+      logger: this.logger,
+    })
     this.device = { publicKey: keys.publicKey, privateKey: keys.privateKey, machineCode }
     await this.persist()
     return this.device

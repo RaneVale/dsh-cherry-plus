@@ -4,7 +4,8 @@
  */
 import { createHash, createHmac, createPrivateKey, generateKeyPairSync, randomBytes, randomUUID, sign } from 'node:crypto'
 import { execFile } from 'node:child_process'
-import { promises as fs } from 'node:fs'
+import { existsSync, promises as fs, readFileSync } from 'node:fs'
+import path from 'node:path'
 
 const MACHINE_CODE_KEY = 'cherry-studio:cloud-machine-code:v1'
 const HEX32 = /^[0-9a-f]{32}$/
@@ -84,8 +85,18 @@ function run(command, args, timeout = 8000) {
   })
 }
 
-async function systemUuid() {
-  if (process.platform === 'win32') {
+function isContainer() {
+  if (process.env.container) return true
+  try {
+    if (existsSync('/.dockerenv') || existsSync('/run/.containerenv')) return true
+    const cgroup = readFileSync('/proc/1/cgroup', 'utf8')
+    if (/docker|containerd|kubepods|podman|lxc|libpod/i.test(cgroup)) return true
+  } catch { /* not Linux, or /proc is unavailable */ }
+  return false
+}
+
+async function systemUuid(platform = process.platform) {
+  if (platform === 'win32') {
     try {
       const out = await run('powershell.exe', [
         '-NoProfile', '-NonInteractive', '-Command',
@@ -95,13 +106,17 @@ async function systemUuid() {
     } catch { /* fall through to wmic */ }
     return run('wmic', ['csproduct', 'get', 'uuid'])
   }
-  if (process.platform === 'darwin') {
+  if (platform === 'darwin') {
     const out = await run('ioreg', ['-rd1', '-c', 'IOPlatformExpertDevice'])
     const match = /"IOPlatformUUID"\s*=\s*"([^"]+)"/.exec(out)
     if (!match) throw new Error('IOPlatformUUID not found')
     return match[1]
   }
-  for (const file of ['/sys/class/dmi/id/product_uuid', '/etc/machine-id', '/var/lib/dbus/machine-id']) {
+  const candidates = ['/sys/class/dmi/id/product_uuid']
+  // A container often shares the host's DMI UUID (or cannot read it) and its
+  // /etc/machine-id may be baked into the image. Prefer a per-install id there.
+  if (!isContainer()) candidates.push('/etc/machine-id', '/var/lib/dbus/machine-id')
+  for (const file of candidates) {
     try {
       const text = await fs.readFile(file, 'utf8')
       if (text.trim()) return text
@@ -118,6 +133,42 @@ export async function getMachineCode() {
   const raw = await systemUuid()
   cachedMachineCode = deriveMachineCode(process.platform, raw)
   return cachedMachineCode
+}
+
+/**
+ * Derive the machine code from the OS UUID, falling back to a random UUID
+ * persisted under the plugin state directory. Containers, NAS images and
+ * minimal Linux systems often expose no readable system UUID at all; the
+ * persisted id keeps the device identity stable across restarts and upgrades.
+ */
+export async function resolveMachineCode({ stateDir, platform = process.platform, readSystemUuid } = {}) {
+  try {
+    const raw = await (readSystemUuid ? readSystemUuid(platform) : systemUuid(platform))
+    return deriveMachineCode(platform, raw)
+  } catch (systemError) {
+    if (!stateDir) throw systemError
+    const file = path.join(stateDir, 'machine-id')
+    let raw = ''
+    try { raw = (await fs.readFile(file, 'utf8')).trim() } catch { /* create below */ }
+    if (!HEX32.test(raw) || /^(?:0+|f+)$/.test(raw)) {
+      raw = randomBytes(16).toString('hex')
+      try {
+        await fs.mkdir(stateDir, { recursive: true })
+        const temp = `${file}.${process.pid}.${Date.now()}.tmp`
+        await fs.writeFile(temp, `${raw}\n`, { encoding: 'utf8', mode: 0o600 })
+        try {
+          await fs.rename(temp, file)
+        } catch {
+          await fs.rm(file, { force: true })
+          await fs.rename(temp, file)
+        }
+        try { await fs.chmod(file, 0o600) } catch { /* best effort on non-POSIX */ }
+      } catch (writeError) {
+        throw new Error(`无法读取系统机器码，且无法在状态目录保存本地机器标识（${stateDir}）：${writeError.message}`, { cause: writeError })
+      }
+    }
+    return deriveMachineCode(platform, raw)
+  }
 }
 
 /** Test seam: forget the cached machine code. */

@@ -120,6 +120,13 @@ function describeError(error) {
 
 class LoginRejectedError extends Error {}
 
+function isRetryableCallbackError(error) {
+  if (!error || typeof error !== 'object') return false
+  if (error.code === 'state_mismatch' || error.code === 'no_pending_sign_in') return true
+  if (error.code === 'invalid_response' && /unexpected callback address/i.test(String(error.message ?? ''))) return true
+  return false
+}
+
 export class LoginController {
   constructor(cloud, options = {}) {
     this.cloud = cloud
@@ -234,13 +241,69 @@ export class LoginController {
       respondText(res, 404, 'not found')
       return
     }
+    const outcome = await this.processCallback(url)
+    respondHtml(res, outcome.status, page(outcome.title, outcome.heading, outcome.message, outcome.kind === 'success' ? 'success' : 'error'), () => {
+      if (outcome.finish) this.cleanup()
+    })
+  }
+
+  /**
+   * Complete a pending sign-in from the callback URL pasted by the user.
+   * Needed when DSH runs on another machine (NAS, Docker image, remote
+   * server): the OAuth redirect goes to 127.0.0.1 on the browser's machine,
+   * not to the plugin's loopback listener, so the user carries the URL over.
+   */
+  async completeFromUrl(rawUrl) {
+    const text = typeof rawUrl === 'string' ? rawUrl.trim() : ''
+    if (!text) return { ok: false, status: 400, message: '请粘贴登录完成后浏览器地址栏中的完整链接' }
+    let url
+    try {
+      url = new URL(text)
+    } catch {
+      return { ok: false, status: 400, message: '链接格式不正确，请粘贴浏览器地址栏中的完整链接' }
+    }
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+      return { ok: false, status: 400, message: '链接格式不正确，请粘贴浏览器地址栏中的完整链接' }
+    }
     if (this.state.phase !== 'pending' || this.cleaned) {
-      respondHtml(res, 400, page('登录已失效', '登录请求已失效', '本次登录已结束或已超时，请回到 DeepSeek Harness 重新发起登录。', 'error'))
-      return
+      return { ok: false, status: 409, message: '当前没有进行中的登录，请重新发起登录' }
+    }
+    const address = this.server?.address()
+    const port = typeof address === 'object' && address ? address.port : 0
+    if (!port || url.hostname !== LOOPBACK_HOST || url.port !== String(port) || url.pathname !== CALLBACK_PATH) {
+      return {
+        ok: false,
+        status: 400,
+        message: `这不是本次登录的回调链接。请复制登录完成后浏览器地址栏中的完整链接（以 http://${LOOPBACK_HOST}:${port || '端口'}${CALLBACK_PATH} 开头）。`,
+      }
+    }
+    const errorParam = url.searchParams.get('error')
+    if (!errorParam && (!url.searchParams.get('code') || !url.searchParams.get('state'))) {
+      return { ok: false, status: 400, message: '链接不完整：缺少 code 或 state 参数。请复制登录完成后浏览器地址栏中的完整链接。' }
+    }
+    const outcome = await this.processCallback(url)
+    if (outcome.kind === 'success') {
+      this.cleanup()
+      return { ok: true, status: 200 }
+    }
+    if (outcome.finish) this.cleanup()
+    return { ok: false, status: outcome.status, message: outcome.message }
+  }
+
+  async processCallback(url) {
+    if (this.state.phase !== 'pending' || this.cleaned) {
+      return {
+        status: 400, kind: 'error', finish: false,
+        title: '登录已失效', heading: '登录请求已失效',
+        message: '本次登录已结束或已超时，请回到 DeepSeek Harness 重新发起登录。',
+      }
     }
     if (this.settling) {
-      respondHtml(res, 400, page('正在处理', '登录请求正在处理中', '请稍候片刻，不要重复刷新该页面。', 'error'))
-      return
+      return {
+        status: 400, kind: 'error', finish: false,
+        title: '正在处理', heading: '登录请求正在处理中',
+        message: '请稍候片刻，不要重复提交。',
+      }
     }
     this.settling = true
     try {
@@ -268,21 +331,28 @@ export class LoginController {
       await this.cloud.completeLogin({ apiOrigin: new URL(entryOrigin).origin, tokenSet: entry?.tokenSet, account: entry?.account })
       this.state = { phase: 'signed-in', url: null, error: null }
       const name = this.cloud.getStatusLocal().displayName
-      respondHtml(res, 200, page(
-        'Cherry Plus 登录成功',
-        `欢迎${name ? `，${name}` : ''}`,
-        '已完成 Cherry Plus 登录，DeepSeek Harness 现在可以使用 Cherry Cloud 的模型了。',
-        'success',
-      ), () => this.cleanup())
+      return {
+        status: 200, kind: 'success', finish: true,
+        title: 'Cherry Plus 登录成功',
+        heading: `欢迎${name ? `，${name}` : ''}`,
+        message: '已完成 Cherry Plus 登录，DeepSeek Harness 现在可以使用 Cherry Cloud 的模型了。',
+      }
     } catch (error) {
-      if (error && typeof error === 'object' && (error.code === 'state_mismatch' || error.code === 'no_pending_sign_in')) {
-        respondHtml(res, 400, page('回调无效', '该回调不属于当前登录请求', '请回到 DeepSeek Harness 重新发起登录，或重新打开登录页面。', 'error'))
-        return
+      if (isRetryableCallbackError(error)) {
+        return {
+          status: 400, kind: 'error', finish: false,
+          title: '回调无效', heading: '该回调不属于当前登录请求',
+          message: '请确认粘贴的是本次登录完成后浏览器地址栏中的完整链接，或回到 DeepSeek Harness 重新发起登录。',
+        }
       }
       const message = describeError(error)
       this.logger?.warn?.('Cherry Plus：登录回调处理失败', error)
       this.state = { phase: 'error', url: null, error: message }
-      respondHtml(res, 400, page('Cherry Plus 登录失败', '登录失败', message, 'error'), () => this.cleanup())
+      return {
+        status: 400, kind: 'error', finish: true,
+        title: 'Cherry Plus 登录失败', heading: '登录失败',
+        message,
+      }
     } finally {
       this.settling = false
     }

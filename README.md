@@ -7,18 +7,19 @@
 ## 功能
 
 - **在 DSH 内完成 Cherry Plus 登录**：设置 → **Cherry Plus** 面板里点击“登录 Cherry Plus”，浏览器打开 Cherry 官方账号授权页，授权后自动回到本机回调地址并建立 Cherry Cloud 设备会话。不需要安装或启动 Cherry Studio 桌面端。
+- **桌面版、NAS、Docker 镜像都可用**：本机访问 DSH 时回调自动完成；当 DSH 运行在绿联 NAS、Docker 镜像或其他远程服务器上时，授权后浏览器会跳转到打不开的 `127.0.0.1` 地址，把地址栏里的完整链接粘贴回面板即可完成登录。
 - **原生 LLM 提供方 `cherry-plus`**：登录后自动拉取账号模型目录，只列出当前套餐/权益可用的对话模型，并以标准模型选择器出现在 DSH 中。
 - **两种云端协议**：按模型声明的 `endpoint_type` 自动使用 OpenAI Chat Completions（`/v1/chat/completions`）或 Anthropic Messages（`/v1/messages`），支持流式文本、推理内容、工具调用（含并行工具调用与工具结果回传）、图像输入（模型支持 `image-recognition` 时）与用量统计。
 - **会话维护**：访问令牌过期前自动刷新（单飞、轮换保存），推理请求携带 `Idempotency-Key`，遇到 `AUTH_REQUIRED` 时刷新并重放一次；额度耗尽、限流、上下文超限、会话失效等云端错误会映射为 DSH 的标准错误码。
 - **本机设置面板**：显示账号、套餐、用量额度、会话有效期与可用模型列表，支持刷新目录与退出登录（退出时会尽力吊销远端会话）。
-- **设备签名**：每个 DSH 状态目录生成一把 Ed25519 设备密钥，请求按 Cherry Cloud 的 `cherry-device-signature-v2` 规范签名，机器码由系统 UUID 单向派生。
+- **设备签名**：每个 DSH 状态目录生成一把 Ed25519 设备密钥，请求按 Cherry Cloud 的 `cherry-device-signature-v2` 规范签名；机器码优先由系统 UUID 单向派生，在容器或精简 Linux 系统中读不到系统 UUID 时，会在状态目录生成并持久化一个随机机器标识（`machine-id`），重启、升级后保持稳定。
 
 ## 环境要求
 
 - DeepSeek Harness `>=0.2.0-rc.1`（`engines.dsh` 声明）
 - Node.js `>=20`
 - 一个 Cherry Studio 账号（使用 Cherry Plus 订阅或账号自带额度）
-- 一台带浏览器的本机：登录回调只监听 `127.0.0.1` 的临时端口，浏览器需要能访问该地址
+- 一个浏览器：可以与 DSH 同机，也可以通过局域网 / 反向代理访问运行在 NAS、Docker 里的 DSH（远程访问时用面板里的“粘贴回调链接”完成登录）
 
 ## 安装
 
@@ -47,10 +48,12 @@ dsh plugin --profile web remove dsh-cherry-plus
 
 1. 启动 DSH Web，打开 **设置**，在左侧选择 **Cherry Plus**。
 2. 点击 **登录 Cherry Plus**。浏览器会打开 `https://auth.cherryai.com.cn` 的授权页（首次点击可能被浏览器拦截弹窗，此时面板里会出现可直接点击的登录链接和复制按钮）。
-3. 在浏览器中完成 Cherry 账号登录授权。授权成功后页面提示“Cherry Plus 登录成功”，可以关闭该页；DSH 面板会自动变为已登录并显示套餐、额度与模型。
+3. 在浏览器中完成 Cherry 账号登录授权。
+   - **DSH 与浏览器在同一台机器上**：授权后会自动回到回调页并提示“Cherry Plus 登录成功”，可以关闭该页；DSH 面板自动变为已登录并显示套餐、额度与模型。
+   - **DSH 运行在 NAS / Docker / 远程服务器上**：授权后浏览器会跳到打不开的 `http://127.0.0.1:端口/cloud-auth/callback?...` 地址（连接被拒绝属于正常现象）。复制浏览器地址栏中的**完整链接**，回到 DSH 的 Cherry Plus 面板粘贴到“登录后没有自动回到这里？”输入框，点击 **完成登录**（或按回车）。面板会立即变为已登录。
 4. 在 DSH 的模型选择器里选择 **Cherry Plus** 提供方下的模型即可开始对话。
 
-> 登录链接约 10 分钟内有效；点击面板里的“取消登录”会关闭本地回调端口。
+> 登录链接约 10 分钟内有效；点击面板里的“取消登录”会关闭回调端口。凭据保存在 DSH 状态目录中，NAS 上请确保 `~/.dsh`（或 `DSH_HOME`）已挂载到持久卷，这样重建容器后无需重新登录。
 
 ## 配置
 
@@ -78,16 +81,18 @@ dsh plugin --profile web remove dsh-cherry-plus
 
 ```sh
 npm install
-npm test                # 单元测试：签名、回调、云端客户端、协议转换（22 项）
+npm test                # 单元测试：签名、回调、路由、云端客户端、协议转换（25 项）
 npm run check:client    # 浏览器模块冒烟检查
 ```
 
-测试不访问真实 Cherry Cloud：`test/cloud.test.mjs` 用本地 HTTP 服务模拟 Cherry Cloud 并校验每个请求的设备签名；`test/auth.test.mjs` 用假的账号 SDK 覆盖登录回调流程。
+测试不访问真实 Cherry Cloud：`test/cloud.test.mjs` 用本地 HTTP 服务模拟 Cherry Cloud 并校验每个请求的设备签名；`test/auth.test.mjs` 用假的账号 SDK 覆盖自动回调与粘贴回调链接两种登录流程；`test/routes.test.mjs` 覆盖插件 HTTP 路由。
 
 ## 故障排查
 
-- **点击登录提示“无法连接 Cherry Plus 登录服务”**：检查本机是否能访问 `https://config.cherry-ai.com` 与 `https://auth.cherryai.com.cn`。如果 DSH 运行环境配置了 `HTTP_PROXY` / `HTTPS_PROXY`，DSH 会让网络请求遵循该代理设置，请确认代理可用且已将 Cherry 域名加入直连或信任范围。
-- **浏览器没有被拉起**：允许 DSH 页面打开弹窗，或复制面板中显示的登录链接手动在浏览器打开；回调仍会回到本机端口。
+- **点击登录提示“无法连接 Cherry Plus 登录服务”**：检查运行 DSH 的环境是否能访问 `https://config.cherry-ai.com` 与 `https://auth.cherryai.com.cn`。如果 DSH 运行环境配置了 `HTTP_PROXY` / `HTTPS_PROXY`，DSH 会让网络请求遵循该代理设置，请确认代理可用且已将 Cherry 域名加入直连或信任范围。
+- **浏览器没有被拉起**：允许 DSH 页面打开弹窗，或复制面板中显示的登录链接手动在浏览器打开；本机访问时回调仍会回到本机端口。
+- **登录后浏览器显示“无法访问此网站 / 127.0.0.1 拒绝连接”**：DSH 运行在 NAS、Docker 或远程机器上时属于正常现象。复制地址栏中的完整链接（包含 `code` 与 `state` 参数），粘贴回面板的输入框并点击“完成登录”。
+- **NAS / Docker 中提示 `system machine id not found`**：请更新到 1.0.2 及以上；插件在读不到系统 UUID 时会自动在状态目录写入 `machine-id` 作为稳定的本机标识，无需再依赖宿主机的 DMI / `machine-id`。
 - **面板显示未登录但凭据文件存在**：会话已在服务端过期或被吊销，重新登录即可。
 
 ## 许可
