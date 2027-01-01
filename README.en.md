@@ -23,14 +23,16 @@ Sign in to **Cherry Plus** (Cherry Studio's subscription account) inside [DeepSe
 
 ## Install
 
+Installing through the plugin marketplace is recommended (see below; it can be updated in place), or use a spec pinned to a full commit:
+
 ```sh
-dsh plugin --profile web add github:RaneVale/dsh-cherry-plus
+dsh plugin --profile web add github:RaneVale/dsh-cherry-plus#582811d912146edbe749f0cacb73d1250f32a580
 ```
 
-Pin a specific commit if you prefer:
+You can also install without a commit (tracks the latest commit on the default branch, but the marketplace will not treat that copy as updatable):
 
 ```sh
-dsh plugin --profile web add github:RaneVale/dsh-cherry-plus#<commit>
+dsh plugin --profile web add github:RaneVale/dsh-cherry-plus
 ```
 
 Restart `dsh web` (or reopen DSH) to activate. Uninstall with:
@@ -39,10 +41,20 @@ Restart `dsh web` (or reopen DSH) to activate. Uninstall with:
 dsh plugin --profile web remove dsh-cherry-plus
 ```
 
-### Plugin marketplaces
+### Plugin marketplace and updates
 
-- The plugin has been submitted to the [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/28716) curated list (category `model`); once merged it can be found in dshmarket and other storefronts by searching `dsh-cherry-plus` or `Cherry Plus`.
-- This repository also ships a DSH custom plugin index: `https://raw.githubusercontent.com/RaneVale/dsh-cherry-plus/main/market/index.json` (format 1, pinned git source).
+This repository ships a DSH custom plugin index (format 1, every version pinned to a full-commit Git source):
+
+`https://raw.githubusercontent.com/RaneVale/dsh-cherry-plus/main/market/index.json`
+
+In DSH open **Plugins → Discover → Index sources → Add index source**, paste the address above, and search for `dsh-cherry-plus` / `Cherry Plus` (the index lists all historical versions: 1.0.0, 1.0.1, 1.0.2).
+
+- **Install from the marketplace**: click **Install** on the Discover entry. The index installs from a Git spec pinned to a full 40-character commit (`git+https://github.com/RaneVale/dsh-cherry-plus.git#<commit>`), which is what makes it updatable from the marketplace.
+- **Update from the marketplace**: after a new release is published here and `market/index.json` lists it, refresh Discover (the index is cached for about 10 minutes) and click **Update**; confirming removes the old copy and installs the new one, restoring the old copy if the update fails. Copies installed from the marketplace or from a full-commit spec keep updating there.
+- **Update requirements**: DSH only updates a Git install pinned to a full 40-character commit. A copy installed with `dsh plugin add github:RaneVale/dsh-cherry-plus` (no commit pin) is not treated as updatable from the marketplace; uninstall it and reinstall through the marketplace or with a full-commit spec first.
+- The plugin was also submitted to the [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/28716) curated list (category `model`). That list's generated DSH marketplace index only lists plugins published on npm, so until an npm package is published this plugin is absent from that index and cannot be updated through it (use the custom index above for in-marketplace install and update).
+
+For maintainers releasing a new version: bump `package.json` → commit → add the new commit to `versions` in `market/index.json` (descending SemVer, keeping old versions) → push.
 
 ## Usage
 

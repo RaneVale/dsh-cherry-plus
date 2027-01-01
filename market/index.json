@@ -67,11 +67,35 @@
       "versions": [
         {
           "version": "1.0.2",
-          "publishTimestamp": 1798765640,
+          "publishTimestamp": 1798765600,
           "source": {
             "type": "git",
             "url": "https://github.com/RaneVale/dsh-cherry-plus",
             "commit": "582811d912146edbe749f0cacb73d1250f32a580"
+          },
+          "engines": {
+            "dsh": ">=0.2.0-rc.1"
+          }
+        },
+        {
+          "version": "1.0.1",
+          "publishTimestamp": 1798763731,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/RaneVale/dsh-cherry-plus",
+            "commit": "f367e1f7e703a3444097feaf8d61e8cd5be6143a"
+          },
+          "engines": {
+            "dsh": ">=0.2.0-rc.1"
+          }
+        },
+        {
+          "version": "1.0.0",
+          "publishTimestamp": 1798747752,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/RaneVale/dsh-cherry-plus",
+            "commit": "1dc2f35abbc90dc45bdb343c769abe494ff045b8"
           },
           "engines": {
             "dsh": ">=0.2.0-rc.1"

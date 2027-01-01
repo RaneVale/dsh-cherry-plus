@@ -23,14 +23,16 @@
 
 ## 安装
 
+推荐通过插件市场安装（见下文，可在市场内更新），或用带完整提交号的命令：
+
 ```sh
-dsh plugin --profile web add github:RaneVale/dsh-cherry-plus
+dsh plugin --profile web add github:RaneVale/dsh-cherry-plus#582811d912146edbe749f0cacb73d1250f32a580
 ```
 
-也可以锁定具体提交：
+也可以不带提交号安装（取默认分支最新提交，但这样安装的副本不会被插件市场判定为可更新）：
 
 ```sh
-dsh plugin --profile web add github:RaneVale/dsh-cherry-plus#<commit>
+dsh plugin --profile web add github:RaneVale/dsh-cherry-plus
 ```
 
 重启 `dsh web`（或重开 DSH）后生效。卸载：
@@ -39,10 +41,20 @@ dsh plugin --profile web add github:RaneVale/dsh-cherry-plus#<commit>
 dsh plugin --profile web remove dsh-cherry-plus
 ```
 
-### 插件市场
+### 插件市场与更新
 
-- 本插件已提交收录到 [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/28716) 精选列表（分类 `model`），合并后可直接在 dshmarket 等插件市场搜索 `dsh-cherry-plus` 或 `Cherry Plus` 安装。
-- 本仓库同时提供 DSH 自定义插件源：`https://raw.githubusercontent.com/RaneVale/dsh-cherry-plus/main/market/index.json`（格式 1，固定到提交的 git 源）。
+本仓库自带 DSH 自定义插件索引（格式 1，每个版本固定到完整提交号的 Git 源）：
+
+`https://raw.githubusercontent.com/RaneVale/dsh-cherry-plus/main/market/index.json`
+
+在 DSH 里打开 **插件 → 发现 → 索引源 → 添加索引源**，粘贴上面的地址，即可搜索到 `dsh-cherry-plus` / `Cherry Plus`（索引列出 1.0.0、1.0.1、1.0.2 全部历史版本）。
+
+- **在市场里安装**：在发现页点击「安装」。索引中的安装规格固定了完整提交号（`git+https://github.com/RaneVale/dsh-cherry-plus.git#<commit>`），这是能在市场里更新的前提。
+- **在市场里更新**：本仓库发布新版本并更新 `market/index.json` 后，刷新发现页（索引缓存约 10 分钟）即可看到「更新」按钮；点击并确认后会移除旧版、安装新版，失败会自动恢复旧版。已从市场或带完整提交号安装的副本可一直通过市场升级。
+- **可更新条件**：DSH 只会更新锁定到完整 40 位提交号的 Git 安装。用 `dsh plugin add github:RaneVale/dsh-cherry-plus`（未带提交号）安装的副本不会被市场判定为可更新，需要先卸载再按市场方式或带提交号的方式重新安装。
+- 插件也已提交到 [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/28716) 精选列表（分类 `model`）。该列表自动生成的 DSH 市场索引只收录发布到 npm 的插件，所以在发布 npm 包之前，这个插件不会出现在那个索引里，也无法从那个索引更新（可用上面的自定义索引在 DSH 市场内安装和更新）。
+
+维护者发布新版本时：更新 `package.json` 版本 → 提交 → 把新提交号写入 `market/index.json` 的 `versions`（按版本号降序，保留旧版本）→ 推送。
 
 ## 使用
 
