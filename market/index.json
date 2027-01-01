@@ -66,12 +66,12 @@
       },
       "versions": [
         {
-          "version": "1.0.1",
-          "publishTimestamp": 1798763736,
+          "version": "1.0.2",
+          "publishTimestamp": 1798765640,
           "source": {
             "type": "git",
             "url": "https://github.com/RaneVale/dsh-cherry-plus",
-            "commit": "f367e1f7e703a3444097feaf8d61e8cd5be6143a"
+            "commit": "582811d912146edbe749f0cacb73d1250f32a580"
           },
           "engines": {
             "dsh": ">=0.2.0-rc.1"
