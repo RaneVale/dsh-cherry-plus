@@ -13,6 +13,7 @@ const source = await readFile(path.join(root, 'client', 'client.js'), 'utf8')
 let registered = null
 const sandbox = {
   window: { __ModuleLoader__: { load(def) { registered = def } } },
+  document: { baseURI: 'http://192.168.31.253:3080/' },
   console,
   URL,
   Date,
@@ -48,6 +49,26 @@ const plugin = exported?.default ?? exported
 if (!plugin || typeof plugin.apply !== 'function') throw new Error('client entry does not export apply()')
 if (plugin.name !== 'cherry-plus') throw new Error(`unexpected client plugin name: ${plugin.name}`)
 if (!Array.isArray(plugin.inject) || !plugin.inject.includes('slots')) throw new Error('client plugin must inject slots')
+
+// API paths must join with a slash; the panel once requested "apistatus".
+if (typeof exported.__apiUrl !== 'function') throw new Error('client entry does not expose __apiUrl for checks')
+const apiCases = [
+  ['status', '/dsh-cherry-plus/api/status'],
+  ['/login', '/dsh-cherry-plus/api/login'],
+  ['login/cancel', '/dsh-cherry-plus/api/login/cancel'],
+  ['refresh', '/dsh-cherry-plus/api/refresh'],
+  ['logout', '/dsh-cherry-plus/api/logout'],
+  ['models', '/dsh-cherry-plus/api/models'],
+]
+for (const [input, expected] of apiCases) {
+  const actual = exported.__apiUrl(input)
+  if (actual !== expected) throw new Error(`apiUrl(${JSON.stringify(input)}) = ${actual}, expected ${expected}`)
+}
+// A deployment mounted under a base path must keep that prefix.
+sandbox.document.baseURI = 'http://example.test/subpath/'
+const prefixed = exported.__apiUrl('status')
+if (prefixed !== '/subpath/dsh-cherry-plus/api/status') throw new Error(`base-path apiUrl = ${prefixed}`)
+sandbox.document.baseURI = 'http://192.168.31.253:3080/'
 
 // Mount once against a fake context to make sure the two slot registrations run.
 const registeredSlots = []

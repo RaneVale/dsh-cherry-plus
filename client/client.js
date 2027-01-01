@@ -11,9 +11,14 @@ window.__ModuleLoader__.load({
     const API_BASE = "dsh-cherry-plus/api";
 
     function apiUrl(path) {
-      const relative = (API_BASE + path).replace(/^\/+/, "");
-      if (typeof document === "undefined") return "/" + relative;
-      return new URL(relative, document.baseURI).pathname;
+      const suffix = String(path || "").replace(/^\/+/, "");
+      const relative = suffix ? API_BASE + "/" + suffix : API_BASE;
+      if (typeof document === "undefined" || !document.baseURI) return "/" + relative;
+      try {
+        return new URL(relative, document.baseURI).pathname;
+      } catch (e) {
+        return "/" + relative;
+      }
     }
 
     async function api(path, method) {
@@ -463,6 +468,7 @@ window.__ModuleLoader__.load({
     exports.name = name;
     exports.inject = inject;
     exports.apply = apply;
+    exports.__apiUrl = apiUrl;
     return module.exports;
   },
 });
